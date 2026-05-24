@@ -1,0 +1,1402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Hourly — Book Local Services</title>
+
+  <!-- PWA Meta -->
+  <meta name="theme-color" content="#FF6B6B" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Hourly" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Fraunces:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --coral: #FF6B6B;
+      --coral-light: #FFB3B3;
+      --coral-dark: #E84545;
+      --mint: #6BCFB3;
+      --mint-light: #CFFFF3;
+      --sunny: #FFD166;
+      --lavender: #C3B1E1;
+      --navy: #1A1A2E;
+      --navy-mid: #2D2D44;
+      --cream: #FFF8F3;
+      --cream-dark: #F5EDE4;
+      --text: #2A2A3D;
+      --text-mid: #6B6B8A;
+      --text-light: #A0A0C0;
+      --white: #FFFFFF;
+      --radius-sm: 12px;
+      --radius-md: 20px;
+      --radius-lg: 28px;
+      --radius-xl: 36px;
+      --shadow-sm: 0 2px 12px rgba(26,26,46,0.08);
+      --shadow-md: 0 6px 24px rgba(26,26,46,0.12);
+      --shadow-lg: 0 12px 40px rgba(26,26,46,0.16);
+      --shadow-coral: 0 6px 24px rgba(255,107,107,0.35);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      height: 100%;
+      font-family: 'Nunito', sans-serif;
+      background: var(--cream);
+      color: var(--text);
+      overscroll-behavior: none;
+    }
+
+    #app {
+      max-width: 430px;
+      margin: 0 auto;
+      min-height: 100%;
+      position: relative;
+      overflow: hidden;
+      background: var(--cream);
+    }
+
+    /* ===== SCREEN SYSTEM ===== */
+    .screen {
+      position: absolute;
+      inset: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+      transform: translateX(30px);
+      padding-bottom: 90px;
+    }
+    .screen.active {
+      opacity: 1;
+      pointer-events: all;
+      transform: translateX(0);
+    }
+    .screen.exit-left {
+      opacity: 0;
+      transform: translateX(-30px);
+    }
+
+    /* ===== BOTTOM NAV ===== */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 430px;
+      background: var(--white);
+      border-top: 2px solid var(--cream-dark);
+      display: flex;
+      z-index: 100;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    .nav-btn {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 12px 8px;
+      cursor: pointer;
+      background: none;
+      border: none;
+      font-family: 'Nunito', sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-light);
+      transition: color 0.2s;
+    }
+    .nav-btn .nav-icon {
+      font-size: 22px;
+      transition: transform 0.2s;
+    }
+    .nav-btn.active {
+      color: var(--coral);
+    }
+    .nav-btn.active .nav-icon {
+      transform: scale(1.15);
+    }
+
+    /* ===== HEADER ===== */
+    .header {
+      padding: 56px 24px 16px;
+      position: sticky;
+      top: 0;
+      background: var(--cream);
+      z-index: 10;
+    }
+    .header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .logo {
+      font-family: 'Fraunces', serif;
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--navy);
+    }
+    .logo span { color: var(--coral); }
+    .avatar-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: var(--coral);
+      border: none;
+      cursor: pointer;
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* ===== SEARCH ===== */
+    .search-wrap {
+      padding: 16px 24px 0;
+    }
+    .search-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--white);
+      border: 2px solid var(--cream-dark);
+      border-radius: var(--radius-md);
+      padding: 12px 16px;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .search-box:focus-within {
+      border-color: var(--coral);
+      box-shadow: 0 0 0 4px rgba(255,107,107,0.12);
+    }
+    .search-box input {
+      flex: 1;
+      border: none;
+      outline: none;
+      font-family: 'Nunito', sans-serif;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text);
+      background: transparent;
+    }
+    .search-box input::placeholder { color: var(--text-light); font-weight: 600; }
+
+    /* ===== CATEGORY PILLS ===== */
+    .section-label {
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-light);
+      padding: 20px 24px 10px;
+    }
+    .pills-scroll {
+      display: flex;
+      gap: 10px;
+      padding: 0 24px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .pills-scroll::-webkit-scrollbar { display: none; }
+    .pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: 2.5px solid var(--cream-dark);
+      background: var(--white);
+      font-family: 'Nunito', sans-serif;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text-mid);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.2s;
+      flex-shrink: 0;
+    }
+    .pill.active, .pill:hover {
+      background: var(--coral);
+      border-color: var(--coral);
+      color: var(--white);
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-coral);
+    }
+
+    /* ===== PROVIDER CARDS ===== */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      padding: 8px 24px;
+    }
+    .provider-card {
+      background: var(--white);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+      animation: cardIn 0.4s ease both;
+      border: 2px solid transparent;
+    }
+    .provider-card:hover, .provider-card:active {
+      transform: translateY(-4px) scale(1.02);
+      box-shadow: var(--shadow-md);
+      border-color: var(--coral);
+    }
+    @keyframes cardIn {
+      from { opacity:0; transform: translateY(16px); }
+      to   { opacity:1; transform: translateY(0); }
+    }
+    .card-avatar {
+      width: 100%;
+      aspect-ratio: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 52px;
+      position: relative;
+    }
+    .card-badge {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: var(--sunny);
+      color: var(--navy);
+      font-size: 10px;
+      font-weight: 900;
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+    .card-body {
+      padding: 10px 12px 14px;
+    }
+    .card-name {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text);
+      margin-bottom: 2px;
+    }
+    .card-role {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-mid);
+      margin-bottom: 6px;
+    }
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .card-rate {
+      font-size: 14px;
+      font-weight: 900;
+      color: var(--coral);
+    }
+    .card-stars {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-mid);
+    }
+
+    /* ===== FEATURED CARD (full-width) ===== */
+    .featured-wrap {
+      padding: 0 24px;
+    }
+    .featured-card {
+      background: var(--navy);
+      border-radius: var(--radius-xl);
+      padding: 20px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      cursor: pointer;
+      transition: transform 0.2s;
+      overflow: hidden;
+      position: relative;
+    }
+    .featured-card::before {
+      content: '';
+      position: absolute;
+      right: -20px;
+      top: -20px;
+      width: 120px;
+      height: 120px;
+      background: radial-gradient(circle, rgba(255,107,107,0.4), transparent 70%);
+      border-radius: 50%;
+    }
+    .featured-card:active { transform: scale(0.98); }
+    .featured-emoji { font-size: 56px; flex-shrink: 0; }
+    .featured-info {}
+    .featured-tag {
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--coral-light);
+      margin-bottom: 4px;
+    }
+    .featured-name {
+      font-family: 'Fraunces', serif;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--white);
+      margin-bottom: 2px;
+    }
+    .featured-sub {
+      font-size: 12px;
+      font-weight: 700;
+      color: rgba(255,255,255,0.6);
+    }
+
+    /* ===== PROFILE SCREEN ===== */
+    .profile-hero {
+      background: var(--navy);
+      padding: 56px 24px 28px;
+      position: relative;
+      overflow: hidden;
+    }
+    .profile-hero::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at top right, rgba(255,107,107,0.3) 0%, transparent 60%);
+      pointer-events: none;
+    }
+    .back-btn {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255,255,255,0.12);
+      border: none;
+      color: var(--white);
+      font-family: 'Nunito', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 8px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      margin-bottom: 20px;
+      position: relative;
+      z-index: 1;
+    }
+    .profile-main {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      position: relative;
+      z-index: 1;
+    }
+    .profile-big-avatar {
+      width: 84px;
+      height: 84px;
+      border-radius: 24px;
+      background: rgba(255,255,255,0.12);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 44px;
+      flex-shrink: 0;
+    }
+    .profile-name {
+      font-family: 'Fraunces', serif;
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--white);
+    }
+    .profile-role {
+      font-size: 13px;
+      font-weight: 700;
+      color: rgba(255,255,255,0.65);
+      margin-bottom: 8px;
+    }
+    .profile-chips {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .chip {
+      background: rgba(255,255,255,0.15);
+      color: var(--white);
+      font-size: 11px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .profile-body {
+      padding: 24px;
+    }
+    .stat-row {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .stat-box {
+      flex: 1;
+      background: var(--white);
+      border-radius: var(--radius-md);
+      padding: 14px 10px;
+      text-align: center;
+      box-shadow: var(--shadow-sm);
+    }
+    .stat-val {
+      font-family: 'Fraunces', serif;
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--coral);
+    }
+    .stat-lbl {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-light);
+      margin-top: 2px;
+    }
+    .bio-text {
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1.65;
+      color: var(--text-mid);
+      margin-bottom: 24px;
+    }
+
+    /* ===== SCHEDULE ===== */
+    .schedule-section {}
+    .sub-heading {
+      font-family: 'Fraunces', serif;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 14px;
+    }
+    .week-scroll {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      margin-bottom: 16px;
+    }
+    .week-scroll::-webkit-scrollbar { display: none; }
+    .day-pill {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      background: var(--white);
+      border: 2px solid var(--cream-dark);
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: all 0.2s;
+      min-width: 52px;
+    }
+    .day-pill.selected {
+      background: var(--coral);
+      border-color: var(--coral);
+      box-shadow: var(--shadow-coral);
+    }
+    .day-pill.selected .day-name,
+    .day-pill.selected .day-num { color: var(--white); }
+    .day-name { font-size: 10px; font-weight: 800; color: var(--text-light); text-transform: uppercase; letter-spacing: 0.05em; }
+    .day-num { font-size: 18px; font-weight: 900; color: var(--text); }
+
+    .time-slots {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 24px;
+    }
+    .slot {
+      padding: 10px 6px;
+      text-align: center;
+      border-radius: var(--radius-sm);
+      border: 2px solid var(--cream-dark);
+      background: var(--white);
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text-mid);
+      cursor: pointer;
+      transition: all 0.18s;
+    }
+    .slot.available:hover {
+      border-color: var(--coral);
+      color: var(--coral);
+      background: rgba(255,107,107,0.06);
+    }
+    .slot.selected {
+      background: var(--coral);
+      border-color: var(--coral);
+      color: var(--white);
+      box-shadow: var(--shadow-coral);
+      transform: scale(1.04);
+    }
+    .slot.booked {
+      background: var(--cream-dark);
+      color: var(--text-light);
+      cursor: not-allowed;
+      text-decoration: line-through;
+    }
+
+    /* Duration picker */
+    .duration-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--white);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow-sm);
+    }
+    .duration-label { font-size: 14px; font-weight: 800; color: var(--text); }
+    .duration-ctrl { display: flex; align-items: center; gap: 12px; }
+    .dur-btn {
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      border: 2px solid var(--cream-dark);
+      background: var(--white);
+      font-size: 18px;
+      font-weight: 900;
+      color: var(--coral);
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.15s;
+    }
+    .dur-btn:hover { background: var(--coral); color: var(--white); border-color: var(--coral); }
+    .dur-val { font-size: 16px; font-weight: 900; color: var(--text); min-width: 48px; text-align: center; }
+
+    /* Book button */
+    .book-btn {
+      width: 100%;
+      padding: 18px;
+      background: var(--coral);
+      color: var(--white);
+      font-family: 'Nunito', sans-serif;
+      font-size: 16px;
+      font-weight: 900;
+      border: none;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      box-shadow: var(--shadow-coral);
+      transition: transform 0.15s, box-shadow 0.15s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      letter-spacing: 0.02em;
+    }
+    .book-btn:hover { transform: translateY(-2px); box-shadow: 0 10px 32px rgba(255,107,107,0.45); }
+    .book-btn:active { transform: scale(0.97); }
+    .book-btn:disabled { background: var(--cream-dark); color: var(--text-light); box-shadow: none; cursor: not-allowed; transform: none; }
+
+    /* ===== CONFIRMATION MODAL ===== */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(26,26,46,0.6);
+      z-index: 200;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s;
+    }
+    .modal-overlay.open {
+      opacity: 1;
+      pointer-events: all;
+    }
+    .modal-sheet {
+      background: var(--white);
+      border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+      width: 100%;
+      max-width: 430px;
+      padding: 32px 24px;
+      padding-bottom: calc(32px + env(safe-area-inset-bottom));
+      transform: translateY(100%);
+      transition: transform 0.35s cubic-bezier(0.34,1.56,0.64,1);
+    }
+    .modal-overlay.open .modal-sheet {
+      transform: translateY(0);
+    }
+    .modal-handle {
+      width: 40px; height: 4px;
+      background: var(--cream-dark);
+      border-radius: 999px;
+      margin: 0 auto 24px;
+    }
+    .modal-emoji { font-size: 64px; text-align: center; margin-bottom: 12px; }
+    .modal-title {
+      font-family: 'Fraunces', serif;
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--text);
+      text-align: center;
+      margin-bottom: 6px;
+    }
+    .modal-sub { font-size: 14px; font-weight: 600; color: var(--text-mid); text-align: center; margin-bottom: 24px; }
+    .booking-summary {
+      background: var(--cream);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      margin-bottom: 24px;
+    }
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 0;
+      font-size: 14px;
+    }
+    .summary-row .lbl { font-weight: 700; color: var(--text-mid); }
+    .summary-row .val { font-weight: 800; color: var(--text); }
+    .summary-row.total .val { color: var(--coral); font-size: 18px; font-family: 'Fraunces', serif; }
+    .divider { height: 1px; background: var(--cream-dark); margin: 6px 0; }
+    .modal-actions { display: flex; gap: 10px; }
+    .cancel-btn {
+      flex: 1;
+      padding: 16px;
+      background: var(--cream);
+      color: var(--text-mid);
+      font-family: 'Nunito', sans-serif;
+      font-size: 15px;
+      font-weight: 800;
+      border: none;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+    }
+    .confirm-btn {
+      flex: 2;
+      padding: 16px;
+      background: var(--coral);
+      color: var(--white);
+      font-family: 'Nunito', sans-serif;
+      font-size: 15px;
+      font-weight: 900;
+      border: none;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      box-shadow: var(--shadow-coral);
+      transition: transform 0.15s;
+    }
+    .confirm-btn:active { transform: scale(0.97); }
+
+    /* ===== SUCCESS STATE ===== */
+    .success-screen {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 50vh;
+      padding: 40px 24px;
+      text-align: center;
+    }
+    .success-circle {
+      width: 100px; height: 100px;
+      border-radius: 50%;
+      background: var(--mint);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 48px;
+      margin-bottom: 20px;
+      animation: bounce 0.6s cubic-bezier(0.34,1.8,0.64,1);
+    }
+    @keyframes bounce {
+      from { transform: scale(0) rotate(-10deg); opacity: 0; }
+      to   { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+    .success-title {
+      font-family: 'Fraunces', serif;
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 8px;
+    }
+    .success-sub {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-mid);
+      line-height: 1.6;
+      max-width: 280px;
+      margin: 0 auto 28px;
+    }
+
+    /* ===== BOOKINGS SCREEN ===== */
+    .bookings-list { padding: 0 24px; }
+    .booking-item {
+      background: var(--white);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      margin-bottom: 12px;
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      box-shadow: var(--shadow-sm);
+      animation: cardIn 0.3s ease both;
+    }
+    .booking-avatar {
+      width: 52px; height: 52px;
+      border-radius: 16px;
+      background: var(--cream-dark);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      flex-shrink: 0;
+    }
+    .booking-info { flex: 1; }
+    .booking-name { font-size: 15px; font-weight: 800; color: var(--text); margin-bottom: 2px; }
+    .booking-time { font-size: 12px; font-weight: 700; color: var(--text-mid); }
+    .booking-status {
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 900;
+      background: var(--mint-light);
+      color: #2A8A71;
+    }
+    .booking-status.upcoming {
+      background: rgba(255,209,102,0.25);
+      color: #A07000;
+    }
+    .empty-state {
+      text-align: center;
+      padding: 60px 24px;
+    }
+    .empty-emoji { font-size: 56px; margin-bottom: 16px; }
+    .empty-title { font-family: 'Fraunces', serif; font-size: 22px; font-weight: 700; color: var(--text); margin-bottom: 8px; }
+    .empty-sub { font-size: 14px; font-weight: 600; color: var(--text-mid); }
+
+    /* ===== INSTALL BANNER ===== */
+    .install-banner {
+      margin: 0 24px 16px;
+      background: var(--navy);
+      border-radius: var(--radius-lg);
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .install-banner .ib-icon { font-size: 28px; }
+    .install-banner .ib-text { flex: 1; }
+    .install-banner .ib-title { font-size: 13px; font-weight: 800; color: var(--white); }
+    .install-banner .ib-sub { font-size: 11px; font-weight: 600; color: rgba(255,255,255,0.55); }
+    .install-btn-small {
+      background: var(--coral);
+      color: var(--white);
+      font-family: 'Nunito', sans-serif;
+      font-size: 12px;
+      font-weight: 900;
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: 8px 14px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    /* ===== GREETER ===== */
+    .greeting { font-size: 14px; font-weight: 700; color: var(--text-mid); margin-top: 4px; }
+
+    /* scrollbar */
+    ::-webkit-scrollbar { width: 0; }
+
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ===================== HOME SCREEN ===================== -->
+  <div class="screen active" id="screen-home">
+    <div class="header">
+      <div class="header-row">
+        <div>
+          <div class="logo">hour<span>ly</span> ✦</div>
+          <div class="greeting">Good morning, Alex 👋</div>
+        </div>
+        <button class="avatar-btn">👤</button>
+      </div>
+    </div>
+
+    <div class="search-wrap">
+      <div class="search-box">
+        <span>🔍</span>
+        <input type="text" placeholder="Search providers…" id="search-input" />
+      </div>
+    </div>
+
+    <!-- Install Banner -->
+    <div class="install-banner" id="install-banner" style="display:none; margin-top:16px;">
+      <span class="ib-icon">📲</span>
+      <div class="ib-text">
+        <div class="ib-title">Add to Home Screen</div>
+        <div class="ib-sub">Quick access, offline support</div>
+      </div>
+      <button class="install-btn-small" id="install-btn">Install</button>
+    </div>
+
+    <div class="section-label">✨ Spotlight</div>
+    <div class="featured-wrap" id="featured-card-wrap"></div>
+
+    <div class="section-label" style="padding-top:20px;">📂 Browse by category</div>
+    <div class="pills-scroll" id="category-pills"></div>
+
+    <div class="section-label" style="padding-top:20px;">⭐ Top providers</div>
+    <div class="cards-grid" id="providers-grid"></div>
+  </div>
+
+  <!-- ===================== PROFILE SCREEN ===================== -->
+  <div class="screen" id="screen-profile">
+    <div class="profile-hero" id="profile-hero"></div>
+    <div class="profile-body" id="profile-body"></div>
+  </div>
+
+  <!-- ===================== BOOKINGS SCREEN ===================== -->
+  <div class="screen" id="screen-bookings">
+    <div class="header">
+      <div class="logo" style="margin-bottom:4px;">My Bookings</div>
+    </div>
+    <div class="bookings-list" id="bookings-list"></div>
+  </div>
+
+  <!-- ===================== BOTTOM NAV ===================== -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-screen="home" onclick="navigate('home')">
+      <span class="nav-icon">🏠</span>Explore
+    </button>
+    <button class="nav-btn" data-screen="bookings" onclick="navigate('bookings')">
+      <span class="nav-icon">📅</span>Bookings
+    </button>
+    <button class="nav-btn" onclick="showProfile(null, 'me')">
+      <span class="nav-icon">👤</span>Profile
+    </button>
+  </nav>
+
+  <!-- ===================== BOOKING MODAL ===================== -->
+  <div class="modal-overlay" id="booking-modal">
+    <div class="modal-sheet">
+      <div class="modal-handle"></div>
+      <div id="modal-content"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ========== DATA ==========
+const CATEGORIES = [
+  { id:'all', label:'All', emoji:'✨' },
+  { id:'nanny', label:'Nanny', emoji:'👶' },
+  { id:'dog-walker', label:'Dog Walker', emoji:'🐕' },
+  { id:'cleaner', label:'Cleaner', emoji:'🧹' },
+  { id:'tutor', label:'Tutor', emoji:'📚' },
+  { id:'chef', label:'Chef', emoji:'👨‍🍳' },
+  { id:'gardener', label:'Gardener', emoji:'🌱' },
+];
+
+const PROVIDERS = [
+  {
+    id:1, name:'Sophie Martin', role:'nanny', emoji:'👩', bg:'#FFE0E0',
+    rate:18, rating:4.9, reviews:127, badge:'Top Rated',
+    bio:'Certified childcare professional with 6 years of experience. I love creating fun, educational activities and ensuring every child feels safe and happy.',
+    tags:['CPR Certified','Bilingual','Newborns'],
+    jobs:284, years:6,
+    slots:{
+      0: ['09:00','10:00','11:00','14:00','15:00','16:00'],
+      1: ['08:00','09:00','13:00','14:00','17:00','18:00'],
+      2: [],
+      3: ['10:00','11:00','14:00','15:00'],
+      4: ['09:00','10:00','16:00','17:00'],
+      5: ['10:00','11:00','12:00'],
+      6: [],
+    },
+    booked: {}
+  },
+  {
+    id:2, name:'Marco Rivera', role:'dog-walker', emoji:'🧑', bg:'#E0EEFF',
+    rate:22, rating:5.0, reviews:89, badge:'Verified',
+    bio:'Passionate dog lover & certified trainer. I treat every pup like my own. GPS tracked walks, real-time updates, and lots of belly rubs guaranteed.',
+    tags:['GPS Walks','All Breeds','Trainer'],
+    jobs:156, years:4,
+    slots:{
+      0: ['07:00','08:00','12:00','17:00','18:00'],
+      1: ['07:00','08:00','17:00','18:00','19:00'],
+      2: ['07:00','08:00','12:00','17:00'],
+      3: ['07:00','08:00','17:00','18:00'],
+      4: ['07:00','08:00','12:00','17:00','18:00'],
+      5: ['09:00','10:00','11:00'],
+      6: ['09:00','10:00'],
+    },
+    booked: {}
+  },
+  {
+    id:3, name:'Yuki Tanaka', role:'tutor', emoji:'👩‍💼', bg:'#E6F9F4',
+    rate:35, rating:4.8, reviews:204, badge:'Expert',
+    bio:'Former university lecturer turned private tutor. Specialising in maths, science and coding for ages 8–18. Results-driven with a patient, encouraging approach.',
+    tags:['Maths','Science','Coding'],
+    jobs:512, years:9,
+    slots:{
+      0: ['14:00','15:00','16:00','17:00','18:00','19:00'],
+      1: ['14:00','15:00','16:00','17:00','18:00'],
+      2: ['14:00','15:00','19:00','20:00'],
+      3: ['14:00','15:00','16:00','17:00'],
+      4: ['14:00','15:00','16:00','17:00','18:00'],
+      5: [],
+      6: ['10:00','11:00','12:00','13:00'],
+    },
+    booked: {}
+  },
+  {
+    id:4, name:'James Cook', role:'cleaner', emoji:'🧑‍🦱', bg:'#FFF5DC',
+    rate:28, rating:4.7, reviews:312, badge:'',
+    bio:'Meticulous and reliable home cleaning professional. I use eco-friendly products and pay attention to every detail so you come home to a spotless space.',
+    tags:['Eco Products','Deep Clean','Same Day'],
+    jobs:750, years:7,
+    slots:{
+      0: ['09:00','10:00','11:00'],
+      1: ['09:00','10:00','11:00','12:00'],
+      2: ['09:00','10:00'],
+      3: ['09:00','10:00','11:00'],
+      4: ['09:00','10:00','11:00','12:00'],
+      5: ['10:00','11:00'],
+      6: [],
+    },
+    booked: {}
+  },
+  {
+    id:5, name:'Lena Becker', role:'chef', emoji:'👩‍🍳', bg:'#F0E6FF',
+    rate:55, rating:4.9, reviews:61, badge:'New',
+    bio:'Private chef with a background in French and Mediterranean cuisine. I design custom menus, shop for ingredients, cook in your kitchen, and leave it spotless.',
+    tags:['Meal Prep','Dietary Plans','Events'],
+    jobs:98, years:3,
+    slots:{
+      0: ['10:00','11:00','16:00','17:00'],
+      1: ['10:00','11:00','16:00'],
+      2: ['10:00','16:00','17:00'],
+      3: [],
+      4: ['10:00','11:00','16:00','17:00'],
+      5: ['10:00','11:00','12:00','16:00'],
+      6: ['10:00','11:00','12:00'],
+    },
+    booked: {}
+  },
+  {
+    id:6, name:'Carlos Diaz', role:'gardener', emoji:'🧔', bg:'#E0FFE8',
+    rate:32, rating:4.6, reviews:178, badge:'',
+    bio:'Landscape gardener with a love for outdoor spaces. From lawn care to planting seasonal flowers and building garden structures — your outdoor sanctuary awaits.',
+    tags:['Landscaping','Lawn Care','Planting'],
+    jobs:390, years:8,
+    slots:{
+      0: ['08:00','09:00','10:00','11:00','13:00','14:00'],
+      1: ['08:00','09:00','10:00'],
+      2: ['08:00','09:00','13:00','14:00'],
+      3: ['08:00','09:00','10:00','11:00'],
+      4: ['08:00','09:00','10:00'],
+      5: ['08:00','09:00','10:00','11:00','12:00'],
+      6: ['09:00','10:00'],
+    },
+    booked: {}
+  }
+];
+
+// ========== STATE ==========
+let currentScreen = 'home';
+let currentProvider = null;
+let selectedDay = new Date().getDay();
+let selectedSlot = null;
+let duration = 1;
+let bookings = JSON.parse(localStorage.getItem('hourly_bookings') || '[]');
+let activeCategory = 'all';
+let searchTerm = '';
+let deferredPrompt = null;
+
+// ========== NAVIGATION ==========
+function navigate(screenId) {
+  const cur = document.getElementById(`screen-${currentScreen}`);
+  const next = document.getElementById(`screen-${screenId}`);
+  if (cur === next) return;
+  cur.classList.add('exit-left');
+  cur.classList.remove('active');
+  setTimeout(() => cur.classList.remove('exit-left'), 350);
+  next.classList.add('active');
+  currentScreen = screenId;
+
+  // update nav
+  document.querySelectorAll('.nav-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.screen === screenId);
+  });
+
+  if (screenId === 'bookings') renderBookings();
+  if (screenId === 'home') renderHome();
+}
+
+// ========== HOME ==========
+function renderHome() {
+  renderFeatured();
+  renderPills();
+  renderGrid();
+}
+
+function renderFeatured() {
+  const p = PROVIDERS[0];
+  const wrap = document.getElementById('featured-card-wrap');
+  wrap.innerHTML = `
+    <div class="featured-card" onclick="showProfile(${p.id})">
+      <span class="featured-emoji">${p.emoji}</span>
+      <div class="featured-info">
+        <div class="featured-tag">✦ Featured provider</div>
+        <div class="featured-name">${p.name}</div>
+        <div class="featured-sub">⭐ ${p.rating} · ${p.reviews} reviews · €${p.rate}/hr</div>
+      </div>
+    </div>`;
+}
+
+function renderPills() {
+  const wrap = document.getElementById('category-pills');
+  wrap.innerHTML = CATEGORIES.map(c => `
+    <button class="pill ${activeCategory===c.id?'active':''}" onclick="setCategory('${c.id}')">
+      ${c.emoji} ${c.label}
+    </button>`).join('');
+}
+
+function setCategory(id) {
+  activeCategory = id;
+  renderPills();
+  renderGrid();
+}
+
+function renderGrid() {
+  const term = searchTerm.toLowerCase();
+  const filtered = PROVIDERS.filter(p => {
+    const matchCat = activeCategory === 'all' || p.role === activeCategory;
+    const matchSearch = !term || p.name.toLowerCase().includes(term) || p.role.includes(term);
+    return matchCat && matchSearch;
+  });
+
+  const grid = document.getElementById('providers-grid');
+  if (!filtered.length) {
+    grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:32px 0;color:var(--text-light);font-weight:700;">No providers found 🫠</div>`;
+    return;
+  }
+  grid.innerHTML = filtered.map((p, i) => `
+    <div class="provider-card" style="animation-delay:${i*0.07}s" onclick="showProfile(${p.id})">
+      <div class="card-avatar" style="background:${p.bg}">
+        <span>${p.emoji}</span>
+        ${p.badge ? `<span class="card-badge">${p.badge}</span>` : ''}
+      </div>
+      <div class="card-body">
+        <div class="card-name">${p.name}</div>
+        <div class="card-role">${catLabel(p.role)}</div>
+        <div class="card-footer">
+          <span class="card-rate">€${p.rate}/hr</span>
+          <span class="card-stars">⭐ ${p.rating}</span>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+function catLabel(role) {
+  return CATEGORIES.find(c=>c.id===role)?.emoji + ' ' + CATEGORIES.find(c=>c.id===role)?.label || role;
+}
+
+// search
+document.getElementById('search-input').addEventListener('input', e => {
+  searchTerm = e.target.value;
+  renderGrid();
+});
+
+// ========== PROFILE ==========
+function showProfile(id, tab) {
+  if (id === null) return; // my own profile placeholder
+  currentProvider = PROVIDERS.find(p=>p.id===id);
+  selectedSlot = null;
+  selectedDay = new Date().getDay();
+  duration = 1;
+  renderProfile();
+  navigate('profile');
+}
+
+function renderProfile() {
+  const p = currentProvider;
+  // Hero
+  document.getElementById('profile-hero').innerHTML = `
+    <button class="back-btn" onclick="navigate('home')">← Back</button>
+    <div class="profile-main">
+      <div class="profile-big-avatar" style="background:${p.bg}">${p.emoji}</div>
+      <div>
+        <div class="profile-name">${p.name}</div>
+        <div class="profile-role">${catLabel(p.role)}</div>
+        <div class="profile-chips">
+          ${p.tags.map(t=>`<span class="chip">${t}</span>`).join('')}
+        </div>
+      </div>
+    </div>`;
+
+  // Body
+  document.getElementById('profile-body').innerHTML = `
+    <div class="stat-row">
+      <div class="stat-box">
+        <div class="stat-val">⭐ ${p.rating}</div>
+        <div class="stat-lbl">${p.reviews} reviews</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val">${p.jobs}</div>
+        <div class="stat-lbl">Jobs done</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val">${p.years}y</div>
+        <div class="stat-lbl">Experience</div>
+      </div>
+    </div>
+    <p class="bio-text">${p.bio}</p>
+    <div class="schedule-section" id="schedule-section"></div>
+    <div style="height:8px"></div>
+    <button class="book-btn" id="book-btn" onclick="openBookingModal()" disabled>
+      🗓 Choose a slot to continue
+    </button>`;
+
+  renderSchedule();
+}
+
+function renderSchedule() {
+  const p = currentProvider;
+  const days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const today = new Date();
+
+  let weekHtml = '';
+  for (let i=0; i<7; i++) {
+    const d = new Date(today);
+    d.setDate(today.getDate() + i);
+    const dayIdx = d.getDay();
+    const hasSlots = (p.slots[dayIdx] || []).length > 0;
+    weekHtml += `
+      <div class="day-pill ${selectedDay===dayIdx?'selected':''} ${!hasSlots?'booked':''}"
+           onclick="selectDay(${dayIdx},${hasSlots})">
+        <span class="day-name">${days[dayIdx]}</span>
+        <span class="day-num">${d.getDate()}</span>
+      </div>`;
+  }
+
+  const bookedKey = `${p.id}_${selectedDay}`;
+  const bookedSlots = p.booked[selectedDay] || [];
+  const availSlots = (p.slots[selectedDay] || []).filter(s => !bookedSlots.includes(s));
+  const unavail = (p.slots[selectedDay] || []).filter(s => bookedSlots.includes(s));
+
+  let slotsHtml = '';
+  if (!p.slots[selectedDay]?.length) {
+    slotsHtml = `<div style="grid-column:1/-1;text-align:center;padding:20px;color:var(--text-light);font-weight:700;">Not available this day 😴</div>`;
+  } else {
+    [...availSlots.map(s=>({s,avail:true})), ...unavail.map(s=>({s,avail:false}))].forEach(({s,avail}) => {
+      const sel = selectedSlot===s && avail;
+      slotsHtml += `<div class="slot ${avail?'available':'booked'} ${sel?'selected':''}"
+        onclick="${avail?`selectSlot('${s}')`:''}">
+        ${s}${!avail?' 🔒':''}
+      </div>`;
+    });
+  }
+
+  const ss = document.getElementById('schedule-section');
+  ss.innerHTML = `
+    <div class="sub-heading">📅 Availability</div>
+    <div class="week-scroll">${weekHtml}</div>
+    <div class="time-slots">${slotsHtml}</div>
+    <div class="duration-row">
+      <span class="duration-label">⏱ Duration</span>
+      <div class="duration-ctrl">
+        <button class="dur-btn" onclick="changeDuration(-1)">−</button>
+        <span class="dur-val" id="dur-display">${duration} hr${duration>1?'s':''}</span>
+        <button class="dur-btn" onclick="changeDuration(1)">+</button>
+      </div>
+    </div>`;
+}
+
+function selectDay(dayIdx, hasSlots) {
+  if (!hasSlots) return;
+  selectedDay = dayIdx;
+  selectedSlot = null;
+  renderSchedule();
+  updateBookBtn();
+}
+
+function selectSlot(s) {
+  selectedSlot = selectedSlot === s ? null : s;
+  renderSchedule();
+  updateBookBtn();
+}
+
+function changeDuration(d) {
+  duration = Math.max(1, Math.min(8, duration + d));
+  const el = document.getElementById('dur-display');
+  if (el) el.textContent = `${duration} hr${duration>1?'s':''}`;
+  updateBookBtn();
+}
+
+function updateBookBtn() {
+  const btn = document.getElementById('book-btn');
+  if (!btn) return;
+  if (selectedSlot) {
+    const p = currentProvider;
+    const total = p.rate * duration;
+    btn.disabled = false;
+    btn.innerHTML = `🗓 Book for €${total} (${duration}h)`;
+  } else {
+    btn.disabled = true;
+    btn.innerHTML = `🗓 Choose a slot to continue`;
+  }
+}
+
+// ========== BOOKING MODAL ==========
+function openBookingModal() {
+  const p = currentProvider;
+  const days = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  const total = p.rate * duration;
+  const today = new Date();
+  const targetDay = new Date(today);
+  let diff = selectedDay - today.getDay();
+  if (diff < 0) diff += 7;
+  targetDay.setDate(today.getDate() + diff);
+  const dateStr = targetDay.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
+
+  document.getElementById('modal-content').innerHTML = `
+    <div class="modal-emoji">${p.emoji}</div>
+    <div class="modal-title">Confirm Booking</div>
+    <div class="modal-sub">Here's a summary of your booking with ${p.name}</div>
+    <div class="booking-summary">
+      <div class="summary-row"><span class="lbl">Provider</span><span class="val">${p.name}</span></div>
+      <div class="summary-row"><span class="lbl">Service</span><span class="val">${catLabel(p.role)}</span></div>
+      <div class="summary-row"><span class="lbl">Date</span><span class="val">${dateStr}</span></div>
+      <div class="summary-row"><span class="lbl">Time</span><span class="val">${selectedSlot} · ${duration} hr${duration>1?'s':''}</span></div>
+      <div class="divider"></div>
+      <div class="summary-row total"><span class="lbl">Total</span><span class="val">€${total}</span></div>
+    </div>
+    <div class="modal-actions">
+      <button class="cancel-btn" onclick="closeModal()">Cancel</button>
+      <button class="confirm-btn" onclick="confirmBooking()">Confirm 🎉</button>
+    </div>`;
+
+  document.getElementById('booking-modal').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('booking-modal').classList.remove('open');
+}
+
+function confirmBooking() {
+  const p = currentProvider;
+  // Mark slot as booked
+  if (!p.booked[selectedDay]) p.booked[selectedDay] = [];
+  p.booked[selectedDay].push(selectedSlot);
+
+  // Save booking
+  const days = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  const today = new Date();
+  const targetDay = new Date(today);
+  let diff = selectedDay - today.getDay();
+  if (diff < 0) diff += 7;
+  targetDay.setDate(today.getDate() + diff);
+
+  bookings.unshift({
+    id: Date.now(),
+    providerId: p.id,
+    providerName: p.name,
+    providerEmoji: p.emoji,
+    role: p.role,
+    slot: selectedSlot,
+    day: selectedDay,
+    duration,
+    date: targetDay.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}),
+    total: p.rate * duration,
+    status: 'upcoming'
+  });
+  localStorage.setItem('hourly_bookings', JSON.stringify(bookings));
+
+  closeModal();
+  showSuccess();
+}
+
+function showSuccess() {
+  const p = currentProvider;
+  document.getElementById('profile-body').innerHTML = `
+    <div class="success-screen">
+      <div class="success-circle">🎉</div>
+      <div class="success-title">You're all set!</div>
+      <div class="success-sub">Your booking with <strong>${p.name}</strong> is confirmed for <strong>${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][selectedDay]}</strong> at <strong>${selectedSlot}</strong>.</div>
+      <button class="book-btn" onclick="navigate('bookings')">View My Bookings 📅</button>
+      <div style="height:12px"></div>
+      <button class="cancel-btn" style="width:100%;border-radius:var(--radius-md);" onclick="navigate('home')">Back to Explore</button>
+    </div>`;
+  selectedSlot = null;
+}
+
+// ========== BOOKINGS ==========
+function renderBookings() {
+  const list = document.getElementById('bookings-list');
+  if (!bookings.length) {
+    list.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-emoji">📭</div>
+        <div class="empty-title">No bookings yet</div>
+        <div class="empty-sub">Explore providers and book your first service!</div>
+        <div style="height:16px"></div>
+        <button class="book-btn" onclick="navigate('home')" style="max-width:220px;margin:0 auto;">Explore Now ✨</button>
+      </div>`;
+    return;
+  }
+  list.innerHTML = bookings.map(b => `
+    <div class="booking-item">
+      <div class="booking-avatar">${b.providerEmoji}</div>
+      <div class="booking-info">
+        <div class="booking-name">${b.providerName}</div>
+        <div class="booking-time">${b.date} · ${b.slot} · ${b.duration}h · €${b.total}</div>
+      </div>
+      <div class="booking-status ${b.status}">${b.status}</div>
+    </div>`).join('');
+}
+
+// ========== PWA INSTALL ==========
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('install-banner').style.display = 'flex';
+});
+document.getElementById('install-btn').addEventListener('click', async () => {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  const { outcome } = await deferredPrompt.userChoice;
+  deferredPrompt = null;
+  document.getElementById('install-banner').style.display = 'none';
+});
+window.addEventListener('appinstalled', () => {
+  document.getElementById('install-banner').style.display = 'none';
+});
+
+// Close modal on overlay click
+document.getElementById('booking-modal').addEventListener('click', e => {
+  if (e.target === document.getElementById('booking-modal')) closeModal();
+});
+
+// ========== INIT ==========
+renderHome();
+
+// Register service worker
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
